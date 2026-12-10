@@ -1,40 +1,57 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CustomMDX } from 'app/components/mdx'
 import { formatDate, getBlogPosts } from 'app/blog/utils'
 import { baseUrl } from 'app/sitemap'
 
-export async function generateStaticParams() {
-  let posts = getBlogPosts()
+type Props = {
+  params: Promise<{ slug: string }>
+}
 
-  return posts.map((post) => ({
+// Only the posts returned by generateStaticParams exist; anything else is a 404.
+export const dynamicParams = false
+
+export async function generateStaticParams() {
+  return getBlogPosts().map((post) => ({
     slug: post.slug,
   }))
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
-  let { slug } = await params
-  let post = getBlogPosts().find((post) => post.slug === slug)
+function getPost(slug: string) {
+  return getBlogPosts().find((post) => post.slug === slug)
+}
+
+function ogImageUrl(title: string, image?: string) {
+  if (image) {
+    return image.startsWith('http') ? image : `${baseUrl}${image}`
+  }
+  return `${baseUrl}/og?title=${encodeURIComponent(title)}`
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+  const post = getPost(slug)
   if (!post) {
-    return
+    return {}
   }
 
-  let {
+  const {
     title,
     publishedAt: publishedTime,
     summary: description,
     image,
   } = post.metadata
-  let ogImage = image
-    ? image
-    : `${baseUrl}/og?title=${encodeURIComponent(title)}`
+  const ogImage = ogImageUrl(title, image)
 
   return {
     title,
     description,
+    alternates: {
+      canonical: `/blog/${post.slug}`,
+      types: {
+        'application/rss+xml': [{ url: '/rss', title: 'yamz8 blog' }],
+      },
+    },
     openGraph: {
       title,
       description,
@@ -56,49 +73,48 @@ export async function generateMetadata({
   }
 }
 
-export default async function Blog({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
-  let { slug } = await params
-  let post = getBlogPosts().find((post) => post.slug === slug)
+export default async function Blog({ params }: Props) {
+  const { slug } = await params
+  const post = getPost(slug)
 
   if (!post) {
     notFound()
+  }
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.metadata.title,
+    datePublished: post.metadata.publishedAt,
+    dateModified: post.metadata.publishedAt,
+    description: post.metadata.summary,
+    image: ogImageUrl(post.metadata.title, post.metadata.image),
+    url: `${baseUrl}/blog/${post.slug}`,
+    author: {
+      '@type': 'Person',
+      name: 'yamz8',
+    },
   }
 
   return (
     <section>
       <script
         type="application/ld+json"
-        suppressHydrationWarning
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'BlogPosting',
-            headline: post.metadata.title,
-            datePublished: post.metadata.publishedAt,
-            dateModified: post.metadata.publishedAt,
-            description: post.metadata.summary,
-            image: post.metadata.image
-              ? `${baseUrl}${post.metadata.image}`
-              : `/og?title=${encodeURIComponent(post.metadata.title)}`,
-            url: `${baseUrl}/blog/${post.slug}`,
-            author: {
-              '@type': 'Person',
-              name: 'yamz8',
-            },
-          }),
+          // Escape "<" so post content can't close the script tag.
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
       <h1 className="title font-semibold text-2xl tracking-tighter">
         {post.metadata.title}
       </h1>
       <div className="flex justify-between items-center mt-2 mb-8 text-sm">
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <time
+          dateTime={post.metadata.publishedAt}
+          className="text-sm text-neutral-600 dark:text-neutral-400"
+        >
           {formatDate(post.metadata.publishedAt)}
-        </p>
+        </time>
       </div>
       <article className="prose">
         <CustomMDX source={post.content} />
