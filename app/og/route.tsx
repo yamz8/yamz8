@@ -1,10 +1,12 @@
 import { ImageResponse } from 'next/og'
-import { Mark, brand, loadFonts } from 'app/brand/brand'
+import { Mark, brand, loadFonts, loadLogo } from 'app/brand/brand'
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const title = url.searchParams.get('title')?.slice(0, 120) || 'yamz8'
   const subtitle = title === 'yamz8' ? 'What I cannot build, I do not understand.' : 'yamz8.com'
+
+  const [fonts, logo] = await Promise.all([loadFonts(), loadLogo('black')])
 
   return new ImageResponse(
     (
@@ -22,7 +24,7 @@ export async function GET(request: Request) {
         }}
       >
         <div style={{ display: 'flex' }}>
-          <Mark size={96} inverted />
+          <Mark size={96} logo={logo} inverted />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div
@@ -45,7 +47,7 @@ export async function GET(request: Request) {
     {
       width: 1200,
       height: 630,
-      fonts: await loadFonts(),
+      fonts,
     }
   )
 }

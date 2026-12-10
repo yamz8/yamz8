@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
 // Shared look for the favicon, app icon and share images.
-// The icon files themselves are app/icon.svg and app/apple-icon.png.
+// The icon files themselves are app/icon.png and app/apple-icon.png.
 export const brand = {
   background: '#000000',
   foreground: '#ffffff',
@@ -20,26 +20,44 @@ export async function loadFonts() {
   ]
 }
 
+/** The z8 logo as a data URL. `color` picks the white or black glyph. */
+export async function loadLogo(color: 'white' | 'black') {
+  const file = color === 'white' ? './z8-white.png' : './z8-black.png'
+  const data = await readFile(new URL(file, import.meta.url))
+  return `data:image/png;base64,${data.toString('base64')}`
+}
+
+// Glyph files are 808x538.
+const logoAspect = 808 / 538
+
 /**
- * The z8 mark: a Z whose opposite diagonal (in the accent color) closes it
- * into an hourglass, two stacked triangles that read as an 8.
- * `inverted` draws it on a white tile for use on dark backgrounds.
+ * The z8 logo on a rounded tile. `inverted` draws it black on a white tile,
+ * for use on dark backgrounds. Pass the matching data URL from loadLogo().
  */
-export function Mark({ size, inverted = false }: { size: number; inverted?: boolean }) {
-  const tile = inverted ? brand.foreground : brand.background
-  const ink = inverted ? brand.background : brand.foreground
+export function Mark({
+  size,
+  logo,
+  inverted = false,
+}: {
+  size: number
+  logo: string
+  inverted?: boolean
+}) {
+  const width = size * 0.78
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="14" fill={tile} />
-      <path d="M19 18 L45 46" stroke={brand.accent} strokeWidth="7" strokeLinecap="round" />
-      <path
-        d="M19 18 H45 L19 46 H45"
-        fill="none"
-        stroke={ink}
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.22,
+        background: inverted ? brand.foreground : brand.background,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- rendered by ImageResponse, not the browser */}
+      <img src={logo} width={width} height={width / logoAspect} alt="" />
+    </div>
   )
 }
