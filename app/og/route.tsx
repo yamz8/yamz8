@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { Monogram, brand, loadFonts } from 'app/brand/brand'
+import { Mark, brand, loadFonts } from 'app/brand/brand'
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
         }}
       >
         <div style={{ display: 'flex' }}>
-          <Monogram size={96} radius={22} inverted />
+          <Mark size={96} inverted />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div

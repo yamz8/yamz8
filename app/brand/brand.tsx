@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
 // Shared look for the favicon, app icon and share images.
+// The icon files themselves are app/icon.svg and app/apple-icon.png.
 export const brand = {
   background: '#000000',
   foreground: '#ffffff',
@@ -19,35 +20,26 @@ export async function loadFonts() {
   ]
 }
 
-/** The "z8" monogram, filling a square of `size` pixels. `inverted` is black on white. */
-export function Monogram({
-  size,
-  radius,
-  inverted = false,
-}: {
-  size: number
-  radius: number
-  inverted?: boolean
-}) {
+/**
+ * The z8 mark: a Z whose opposite diagonal (in the accent color) closes it
+ * into an hourglass, two stacked triangles that read as an 8.
+ * `inverted` draws it on a white tile for use on dark backgrounds.
+ */
+export function Mark({ size, inverted = false }: { size: number; inverted?: boolean }) {
+  const tile = inverted ? brand.foreground : brand.background
+  const ink = inverted ? brand.background : brand.foreground
   return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: radius,
-        background: inverted ? brand.foreground : brand.background,
-        color: inverted ? brand.background : brand.foreground,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontFamily: 'Geist',
-        fontWeight: 700,
-        fontSize: size * 0.52,
-        letterSpacing: -size * 0.03,
-        paddingBottom: size * 0.04,
-      }}
-    >
-      z8
-    </div>
+    <svg width={size} height={size} viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill={tile} />
+      <path d="M19 18 L45 46" stroke={brand.accent} strokeWidth="7" strokeLinecap="round" />
+      <path
+        d="M19 18 H45 L19 46 H45"
+        fill="none"
+        stroke={ink}
+        strokeWidth="7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
