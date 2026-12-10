@@ -1,4 +1,4 @@
-<img src="app/icon.svg" width="56" alt="z8" />
+<img src="https://yamz8.com/icon.svg" width="56" alt="z8" />
 
 ### What I cannot build, I do not understand.
 
